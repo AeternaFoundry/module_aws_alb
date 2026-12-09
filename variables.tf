@@ -51,35 +51,39 @@ Optional:
         - ipv6_address (optional)
         - private_ipv4_address (optional)
         - subnet_id (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - update (optional)
 EOT
 
   type = map(object({
     client_keep_alive                                            = optional(number)
-    tags                                                         = optional(map(string))
-    subnets                                                      = optional(set(string))
-    security_groups                                              = optional(set(string))
-    secondary_ips_auto_assigned_per_subnet                       = optional(number)
-    region                                                       = optional(string)
-    preserve_host_header                                         = optional(bool)
-    name_prefix                                                  = optional(string)
-    name                                                         = optional(string)
-    load_balancer_type                                           = optional(string)
-    ip_address_type                                              = optional(string)
-    internal                                                     = optional(bool)
-    idle_timeout                                                 = optional(number)
-    enforce_security_group_inbound_rules_on_private_link_traffic = optional(string)
-    enable_zonal_shift                                           = optional(bool)
-    enable_xff_client_port                                       = optional(bool)
-    enable_waf_fail_open                                         = optional(bool)
-    enable_tls_version_and_cipher_suite_headers                  = optional(bool)
-    enable_prefix_for_ipv6_source_nat                            = optional(string)
-    enable_http2                                                 = optional(bool)
-    enable_deletion_protection                                   = optional(bool)
-    enable_cross_zone_load_balancing                             = optional(bool)
-    drop_invalid_header_fields                                   = optional(bool)
-    dns_record_client_routing_policy                             = optional(string)
-    desync_mitigation_mode                                       = optional(string)
     customer_owned_ipv4_pool                                     = optional(string)
+    desync_mitigation_mode                                       = optional(string)
+    dns_record_client_routing_policy                             = optional(string)
+    drop_invalid_header_fields                                   = optional(bool)
+    enable_cross_zone_load_balancing                             = optional(bool)
+    enable_deletion_protection                                   = optional(bool)
+    enable_http2                                                 = optional(bool)
+    enable_prefix_for_ipv6_source_nat                            = optional(string)
+    enable_tls_version_and_cipher_suite_headers                  = optional(bool)
+    enable_waf_fail_open                                         = optional(bool)
+    enable_xff_client_port                                       = optional(bool)
+    enable_zonal_shift                                           = optional(bool)
+    enforce_security_group_inbound_rules_on_private_link_traffic = optional(string)
+    idle_timeout                                                 = optional(number)
+    internal                                                     = optional(bool)
+    ip_address_type                                              = optional(string)
+    load_balancer_type                                           = optional(string)
+    name                                                         = optional(string)
+    name_prefix                                                  = optional(string)
+    preserve_host_header                                         = optional(bool)
+    region                                                       = optional(string)
+    secondary_ips_auto_assigned_per_subnet                       = optional(number)
+    security_groups                                              = optional(set(string))
+    subnets                                                      = optional(set(string))
+    tags                                                         = optional(map(string))
     tags_all                                                     = optional(map(string))
     xff_header_processing_mode                                   = optional(string)
     access_logs = optional(object({
@@ -109,7 +113,28 @@ EOT
       private_ipv4_address = optional(string)
       subnet_id            = string
     })))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.albs : (
+        v.desync_mitigation_mode == null || (contains(["monitor", "defensive", "strictest"], v.desync_mitigation_mode))
+      )
+    ])
+    error_message = "must be one of: \"monitor\", \"defensive\", \"strictest\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.albs : (
+        v.dns_record_client_routing_policy == null || (contains(["availability_zone_affinity", "partial_availability_zone_affinity", "any_availability_zone"], v.dns_record_client_routing_policy))
+      )
+    ])
+    error_message = "must be one of: \"availability_zone_affinity\", \"partial_availability_zone_affinity\", \"any_availability_zone\""
+  }
   validation {
     condition = alltrue([
       for k, v in var.albs : (
@@ -118,6 +143,14 @@ EOT
     ])
     error_message = "must be between 0 and 7"
   }
-  # Note: 18 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.albs : (
+        v.xff_header_processing_mode == null || (contains(["append", "preserve", "remove"], v.xff_header_processing_mode))
+      )
+    ])
+    error_message = "must be one of: \"append\", \"preserve\", \"remove\""
+  }
+  # Note: 15 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
